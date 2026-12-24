@@ -70,6 +70,8 @@ npm run build        # after changing app/
 npm run network      # after changing docs/carrytogether.hocon or docs/agent-manifest.json
 ```
 
+`relay/` is a small Cloudflare Worker that can pay for visitors' chats, so they need no key. It holds the site's Otari key as a secret, and limits requests per visitor and per day.
+
 `docs/` is the published site. `docs/core/` holds the rules, `app/` the interface, `docs/site-actions.js` what the agents may do.
 
 To repeat the challenge's conformance check, from a clone of `cognizant-ai-labs/agentic-web`:

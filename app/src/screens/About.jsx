@@ -80,7 +80,7 @@ export default function About() {
       <section className="section">
         <p className="muted small">
           The three in four figure: Leopold, Raab and Engelhardt, Journal of Marriage and Family, 2014. The agents run in your browser on the open Agentic Web
-          runtime from Cognizant AI Lab, using the AI provider you choose.
+          runtime from Cognizant AI Lab. AI models are reached through Otari.
         </p>
       </section>
     </div>

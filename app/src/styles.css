@@ -2130,12 +2130,6 @@ button.glance-item:hover {
 
 /* -- what CarryTogether adds ------------------------------------------------------ */
 
-/* The chat sits beside the page on a wide screen, and below it on a small one. */
-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
 fieldset.field,
 fieldset.options {
   min-width: 0;
@@ -2417,25 +2411,37 @@ fieldset.field > legend {
 
 /* -- the assistant ------------------------------------------------------------------- */
 
+/* Closed until someone asks. It opens over the page, so the plan stays in view. */
 .assistant {
+  position: fixed;
+  z-index: 40;
+  right: 1.25rem;
+  bottom: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  min-width: 0;
-  padding: 1.5rem 1.25rem;
-  border-top: 1px solid var(--line);
+  gap: 0.75rem;
+  width: 420px;
+  height: min(680px, calc(100vh - 2.5rem));
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
   background: var(--surface);
-  scroll-margin-top: 3.5rem;
+  box-shadow: var(--lift);
+  overflow: auto;
 }
 
-.assistant-lede {
+.assistant[hidden] {
+  display: none;
+}
+
+.assistant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#assistant-status:not(.sr-only) {
   font-size: var(--t-sm);
-  color: var(--ink-2);
-}
-
-#assistant-status {
-  font-size: var(--t-xs);
-  font-weight: 600;
   color: var(--ink-2);
 }
 
@@ -2453,8 +2459,8 @@ fieldset.field > legend {
   color: var(--ink-2);
 }
 
-/* The runtime draws its panels on white, whatever these say, so the chat keeps the
-   light colours in both themes. White text sits on --ns-primary. */
+/* The runtime draws its settings on white, whatever these say, so they keep the light
+   colours in both themes. White text sits on --ns-primary. */
 #agent-app {
   --ns-font: var(--font);
   --ns-bg: #ffffff;
@@ -2466,8 +2472,27 @@ fieldset.field > legend {
   --ns-msgbg: #f2eee7;
   --ns-muted: #5b635e;
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 0.6rem;
+}
+
+[data-theme="dark"] #agent-app .ns-chat {
+  --ns-bg: #131918;
+  --ns-fg: #e6ebe9;
+  --ns-border: #37423f;
+  --ns-msgbg: #28312f;
+  --ns-muted: #a3ada9;
+  color-scheme: dark;
+}
+
+/* The runtime's forms and cards are always white, so their text stays dark. */
+[data-theme="dark"] #agent-app :is(.ns-widget, .ns-consent, .ns-linker) {
+  --ns-fg: #1c201e;
+  --ns-border: #e6e1d8;
+  --ns-muted: #5b635e;
+  color: #1c201e;
+  color-scheme: light;
 }
 
 #agent-app .ns-chat,
@@ -2484,6 +2509,10 @@ fieldset.field > legend {
 }
 
 /* The runtime styles the settings' summary itself, so these need its id to win. */
+#agent-app .assistant-more {
+  border: 1px solid var(--line);
+}
+
 #agent-app .assistant-more > summary {
   padding: 0;
   font-size: var(--t-sm);
@@ -2503,7 +2532,8 @@ fieldset.field > legend {
 #agent-app .ns-title { display: none; } /* the section's own heading says it */
 #agent-app .ns-llmbadge { margin-left: 0; }
 #agent-app .ns-header .ns-devtoggle:not(.on) { margin-left: auto; color: var(--ink-2); border-color: var(--line-strong); }
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(620px, 80vh); }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { flex: 1 0 300px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { min-height: 300px; height: 100%; }
 #agent-app .ns-agents { border: 0; padding: 0; }
 #agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
 #agent-app .ns-w-toggle { font-size: 13px; }
@@ -2587,43 +2617,7 @@ fieldset.field > legend {
   color: var(--ink);
 }
 
-@media (min-width: 1240px) {
-  body {
-    grid-template-columns: minmax(0, 1fr) 400px;
-  }
-
-  .shell {
-    grid-template-columns: 232px minmax(0, 1fr);
-  }
-
-  .rail-ask {
-    display: none;
-  }
-
-  .assistant {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow: auto;
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
-
-  #agent-app {
-    flex: 1 0 auto;
-  }
-
-  #agent-app.ns-composed-app [data-ns-slot="chat"] {
-    flex: 1 0 480px;
-    height: auto;
-  }
-
-  #agent-app .ns-chat {
-    height: 100%;
-  }
-}
-
-@media (max-width: 1500px) {
+@media (max-width: 1100px) {
   .landing,
   .settings-grid {
     grid-template-columns: 1fr;
@@ -2633,7 +2627,11 @@ fieldset.field > legend {
 
 @media (max-width: 760px) {
   .assistant {
-    padding-bottom: 6.5rem;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
   }
 
   .assistant-review dl {

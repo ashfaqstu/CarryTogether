@@ -72,7 +72,7 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <button type="button" className="rail-link rail-ask" onClick={openChat}>
+        <button type="button" className="rail-link rail-ask" onClick={openChat} aria-controls="assistant">
           <Sparkles size={17} />
           Ask the agents
         </button>
@@ -112,7 +112,7 @@ export default function App() {
           <Plus size={19} />
           Add
         </button>
-        <button type="button" onClick={openChat}>
+        <button type="button" onClick={openChat} aria-controls="assistant">
           <Sparkles size={19} />
           Ask
         </button>

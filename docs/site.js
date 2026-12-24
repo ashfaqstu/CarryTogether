@@ -60,6 +60,8 @@ export class AssistantMount {
       status.textContent = needsKey
         ? "Chatting needs an AI provider. The rest of the page works without one."
         : "Connected to this page.";
+      // Once it works there is nothing to tell a sighted visitor.
+      status.classList.toggle("sr-only", !needsKey);
       AssistantMount.wireHelpers(needsKey);
       if (!needsKey) {
         AssistantMount.greet();
@@ -74,8 +76,8 @@ export class AssistantMount {
   }
 
   /**
-   * Make the example questions fill the chat box, and offer a way straight to the
-   * settings while there is no key.
+   * Make the example questions ask themselves, and offer a way straight to the settings
+   * while there is no key.
    *
    * :param needsKey: Whether the chat still needs the visitor's key.
    */
@@ -92,6 +94,9 @@ export class AssistantMount {
         const input = document.querySelector("#ns-input");
         input.value = example.textContent;
         input.focus();
+        if (!needsKey) {
+          document.querySelector("#ns-send")?.click();
+        }
       });
     }
   }

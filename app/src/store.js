@@ -86,11 +86,27 @@ export const go = (route) => {
   window.location.hash = `#/${route}`;
 };
 
-/** Bring the chat into view and put the cursor in it. */
+// The chat lives outside React, so it is opened and closed by hand.
+const chat = () => document.querySelector("#assistant");
+let openedFrom = null;
+
+/** Open the chat over the page and put the cursor in it. */
 export function openChat() {
-  document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!chat().hidden) return closeChat();
+  openedFrom = document.activeElement;
+  chat().hidden = false;
   document.querySelector("#ns-input")?.focus({ preventScroll: true });
 }
+
+function closeChat() {
+  chat().hidden = true;
+  openedFrom?.focus?.();
+}
+
+document.querySelector("#assistant-close").addEventListener("click", closeChat);
+chat().addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeChat();
+});
 
 // -- dates --------------------------------------------------------------------
 

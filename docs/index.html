@@ -26,30 +26,29 @@
       <noscript><p style="padding: 2rem">Please turn on JavaScript to use CarryTogether.</p></noscript>
     </div>
 
-    <!-- Outside the page's own code, so the chat never unmounts when the page redraws. -->
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask CarryTogether</h2>
-      <p class="assistant-lede">Ask who is carrying what, or say "find a fairer split". Three agents work on the plan you see, and nothing big happens without your yes.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, it could not load. You can still use the page directly.</p>
+    <!-- Opened by "Ask the agents". Outside the page's own code, so a chat survives a redraw. -->
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading" hidden>
+      <header class="assistant-head">
+        <h2 id="assistant-heading">Ask the agents</h2>
+        <button id="assistant-close" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </header>
+      <p id="assistant-status" role="status">Connecting the agents. If this message stays, they could not load. You can still use the page directly.</p>
       <button id="assistant-connect" class="btn btn-primary" type="button" hidden>Connect an AI provider</button>
-      <div id="assistant-examples" class="chips" role="group" aria-label="Example questions">
-        <button type="button" class="chip">Who is carrying the most?</button>
-        <button type="button" class="chip">Find a fairer split</button>
-        <button type="button" class="chip">What do we need to decide?</button>
-      </div>
       <div id="agent-app">
-        <div data-ns-slot="header"></div>
         <div data-ns-slot="chat"></div>
+        <div id="assistant-examples" class="chips" role="group" aria-label="Example questions">
+          <button type="button" class="chip">Who is carrying the most?</button>
+          <button type="button" class="chip">Find a fairer split</button>
+          <button type="button" class="chip">What do we need to decide?</button>
+        </div>
         <details id="assistant-settings" class="assistant-more">
-          <summary>AI model settings</summary>
+          <summary>AI settings and details</summary>
+          <p class="assistant-note">Your messages, and the names, tasks and limits in the plan, go to the AI provider. Private reasons are never sent.</p>
+          <div data-ns-slot="header"></div>
           <div data-ns-slot="settings"></div>
-        </details>
-        <details class="assistant-more">
-          <summary>The agents at work</summary>
           <div data-ns-slot="agents"></div>
         </details>
       </div>
-      <p class="assistant-note">Your messages, and the names, tasks and limits in the plan, go to the AI provider you choose. Private reasons are never sent.</p>
     </section>
   </body>
 </html>

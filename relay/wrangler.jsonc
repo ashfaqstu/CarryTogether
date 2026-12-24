@@ -1,0 +1,18 @@
+{
+  "name": "carrytogether-ai",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Allowance"] }],
+  // The key is not here. Set it with: npx wrangler secret put OTARI_API_KEY
+  "vars": {
+    "SITE_ORIGIN": "https://ashfaqstu.github.io",
+    "UPSTREAM": "https://api.otari.ai/api/v1",
+    "MODEL": "alibaba/qwen3.8-flash",
+    "DAILY_PER_VISITOR": "300",
+    "DAILY_TOTAL": "2000",
+    "MAX_REQUEST_CHARS": "200000",
+    "MAX_ANSWER_TOKENS": "4000"
+  }
+}
