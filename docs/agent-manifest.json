@@ -1,0 +1,86 @@
+{
+  "brand": "CarryTogether",
+  "networks": [
+    {
+      "name": "carrytogether",
+      "front_man": "care_coordinator",
+      "hocon": "./carrytogether.network.json",
+      "description": "Ask who is carrying what, find a fairer split, add or move care tasks, and settle family decisions.",
+      "tags": [
+        "agentified-website",
+        "caregiving",
+        "fair-division"
+      ],
+      "sample_queries": [
+        "Who is carrying the most right now, and is that fair?",
+        "Find a fairer split that respects everyone's limits.",
+        "Add a pharmacy run for tomorrow and give it to whoever has the most room.",
+        "What does the family need to decide, and what would each option change?",
+        "Priya, Sam and Lee share these: a hospital visit, a food shop and an hour of forms, all next Tuesday. Sam cannot do Tuesdays. Split them fairly.",
+        "Why can't Farah do Fridays? And can you book a paid carer for us?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls no other site. Others may call its network."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "carrytogether",
+    "front_man": "care_coordinator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1b6b73"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "carrytogether",
+        "front_man": "care_coordinator",
+        "aliases": [
+          "carrytogether",
+          "care_coordinator"
+        ],
+        "url": "carrytogether"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_plan",
+      "check_moves",
+      "split_work_fairly",
+      "add_task",
+      "mark_task_done",
+      "move_task",
+      "apply_moves",
+      "make_family_decision"
+    ]
+  }
+}

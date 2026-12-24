@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Share the care of a parent fairly. Each sibling says what they can and cannot do, and their agents work out a fair split.">
+    <title>CarryTogether: share the care of a parent fairly</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg fill='%231B6B73'%3E%3Ccircle cx='18.5' cy='8' r='3.4' opacity='.45'/%3E%3Cpath d='M11.5 25c0-5 3-8.2 7-8.2s7 3.2 7 8.2z' opacity='.45'/%3E%3Ccircle cx='10' cy='9.5' r='3.6'/%3E%3Cpath d='M2.5 25.5c0-5.4 3.2-8.8 7.5-8.8s7.5 3.4 7.5 8.8z'/%3E%3C/g%3E%3C/svg%3E">
+    <script>
+      // Set the theme before the first paint, so nobody sees a flash of the other one.
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem("carrytogether_theme"); } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="./app/app.css">
+    <script type="module" src="./app/app.js"></script>
+    <script type="module" src="./site.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <noscript><p style="padding: 2rem">Please turn on JavaScript to use CarryTogether.</p></noscript>
+    </div>
+
+    <!-- Outside the page's own code, so the chat never unmounts when the page redraws. -->
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask CarryTogether</h2>
+      <p class="assistant-lede">Ask who is carrying what, or say "find a fairer split". Three agents work on the plan you see, and nothing big happens without your yes.</p>
+      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, it could not load. You can still use the page directly.</p>
+      <button id="assistant-connect" class="btn btn-primary" type="button" hidden>Connect an AI provider</button>
+      <div id="assistant-examples" class="chips" role="group" aria-label="Example questions">
+        <button type="button" class="chip">Who is carrying the most?</button>
+        <button type="button" class="chip">Find a fairer split</button>
+        <button type="button" class="chip">What do we need to decide?</button>
+      </div>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <details id="assistant-settings" class="assistant-more">
+          <summary>AI model settings</summary>
+          <div data-ns-slot="settings"></div>
+        </details>
+        <details class="assistant-more">
+          <summary>The agents at work</summary>
+          <div data-ns-slot="agents"></div>
+        </details>
+      </div>
+      <p class="assistant-note">Your messages, and the names, tasks and limits in the plan, go to the AI provider you choose. Private reasons are never sent.</p>
+    </section>
+  </body>
+</html>

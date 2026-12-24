@@ -1,0 +1,151 @@
+import React, { useEffect, useState } from "react";
+import { go, openChat, page, useFamily } from "./store.js";
+import { Bell, Calendar, Info, Plus, Sparkles, User } from "./components/Icons.jsx";
+import Face from "./components/Face.jsx";
+import { Brand, ThemeToggle } from "./components/ui.jsx";
+import AddTask from "./components/AddTask.jsx";
+import Plan from "./screens/Plan.jsx";
+import Decide from "./screens/Decide.jsx";
+import You from "./screens/You.jsx";
+import About from "./screens/About.jsx";
+import Start from "./screens/Start.jsx";
+
+const NAV = [
+  { id: "plan", label: "Plan", icon: Calendar },
+  { id: "decide", label: "Needs you", icon: Bell },
+  { id: "you", label: "You", icon: User },
+];
+const SCREENS = { plan: Plan, decide: Decide, you: You, about: About, start: Start };
+
+const routeFromHash = () => {
+  const route = window.location.hash.replace(/^#\/?/, "");
+  return Object.hasOwn(SCREENS, route) ? route : "plan";
+};
+
+export default function App() {
+  const family = useFamily();
+  const [route, setRoute] = useState(routeFromHash);
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    const onHash = () => {
+      // Links inside the chat or "#assistant" are not screens; leave the page where it is.
+      if (window.location.hash && !window.location.hash.startsWith("#/")) return;
+      setRoute(routeFromHash());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const { recipient, self, decision } = family;
+  const Screen = SCREENS[route];
+  const current = (id) => (route === id ? "page" : undefined);
+  const add = () => setAdding(true);
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <Brand />
+        <ThemeToggle />
+      </header>
+
+      <aside className="rail">
+        <Brand />
+        <div className="rail-recipient">
+          <Face person={{ avatar: recipient.avatar, initials: recipient.name[0].toUpperCase(), color: "var(--accent)" }} size={40} />
+          <div>
+            <strong>{recipient.name}</strong>
+            <span>{recipient.relation === "Someone else" ? "Being cared for" : recipient.relation}</span>
+          </div>
+        </div>
+        <nav className="rail-nav" aria-label="Main">
+          {NAV.map(({ id, label, icon: Icon }) => (
+            <a key={id} href={`#/${id}`} className="rail-link" aria-current={current(id)}>
+              <Icon size={17} />
+              {label}
+              {id === "decide" && decision && (
+                <span className="rail-count" aria-label="1 waiting">
+                  1
+                </span>
+              )}
+            </a>
+          ))}
+        </nav>
+        <button type="button" className="rail-link rail-ask" onClick={openChat}>
+          <Sparkles size={17} />
+          Ask the agents
+        </button>
+        <button type="button" className="btn btn-primary btn-block rail-add" onClick={add}>
+          <Plus size={16} />
+          Add a task
+        </button>
+        <div className="rail-spacer" />
+        <a href="#/about" className="rail-link" aria-current={current("about")}>
+          <Info size={17} />
+          How it works
+        </a>
+        <div className="rail-me">
+          <a href="#/you" className="rail-me-link">
+            <Face person={self} size={30} />
+            <span className="rail-me-name">{self.name}</span>
+          </a>
+          <ThemeToggle />
+        </div>
+      </aside>
+
+      <main className="work">
+        {family.demo && route !== "start" && <DemoBar family={family} />}
+        {family.save_failed && <p className="alert save-alert">This browser is not letting CarryTogether save. Your changes last until you close the tab.</p>}
+        <Screen onAdd={add} key={route} />
+      </main>
+
+      <nav className="tabbar" aria-label="Main">
+        {NAV.map(({ id, label, icon: Icon }) => (
+          <a key={id} href={`#/${id}`} aria-current={current(id)}>
+            <Icon size={19} />
+            {label}
+            {id === "decide" && decision && <b className="tabbar-pip">1</b>}
+          </a>
+        ))}
+        <button type="button" onClick={add}>
+          <Plus size={19} />
+          Add
+        </button>
+        <button type="button" onClick={openChat}>
+          <Sparkles size={19} />
+          Ask
+        </button>
+      </nav>
+
+      {adding && <AddTask onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+/** Says plainly that this family is made up, and is the way out of it. */
+function DemoBar({ family }) {
+  return (
+    <div className="demo-bar">
+      <span className="demo-who">
+        <span id="demo-label">Example family, seen as</span>
+        <span className="segmented" role="group" aria-labelledby="demo-label">
+          {family.people.map((p) => (
+            <button type="button" key={p.id} aria-pressed={p.isMe} onClick={() => page.viewAs(p.id)}>
+              {p.shortName}
+            </button>
+          ))}
+        </span>
+      </span>
+      {page.hasOwn() ? (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => page.openOwn()}>
+          Back to your family
+        </button>
+      ) : (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => go("start")}>
+          Start with your family
+        </button>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "carrytogether",
+      "front_man": "care_coordinator",
+      "aliases": [
+        "carrytogether",
+        "care_coordinator"
+      ],
+      "url": "carrytogether"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
