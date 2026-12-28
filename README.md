@@ -84,7 +84,7 @@ node conformance/check_site.mjs https://ashfaqstu.github.io/CarryTogether/
 
 ## Where it came from
 
-CarryTogether is based on [Shoulder](https://github.com/ahammadshawki8/Shoulder), which our team built in September 2026 for an earlier hackathon. It was rebuilt for the Open Agentic Web Challenge in December 2026.
+CarryTogether grew from an earlier prototype by our team. It was rebuilt for the Open Agentic Web Challenge in December 2026.
 
 - **Kept:** the idea, the fairness maths, the example family and the visual style.
 - **New:** the agent network and its actions, the browser runtime in place of a Python server with Strands Agents on AWS, plans that stay on the device, the shared fair-split tool, and a simpler interface.
