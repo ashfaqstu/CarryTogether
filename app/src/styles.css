@@ -2997,6 +2997,21 @@ fieldset.field > legend {
   background: var(--accent-ink) !important;
 }
 
+.week-toggle {
+  margin-top: 0.9rem;
+}
+
+.day-title {
+  margin: 1.1rem 0 0.3rem;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 650;
+}
+
+.day-title:first-child {
+  margin-top: 0;
+}
+
 .day-tasks {
   min-height: 150px;
   margin-top: 1rem;

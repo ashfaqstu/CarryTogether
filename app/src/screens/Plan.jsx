@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { attempt, durationLabel, friendlyDate, go, longDate, page, useFairerMoves, useFamily } from "../store.js";
-import { Bell, Check, ChevronRight, Plus, Scale } from "../components/Icons.jsx";
+import { Bell, Check, ChevronRight, List, Plus, Scale } from "../components/Icons.jsx";
 import { FAIR_JOB, giveJob } from "../crew.js";
-import DayStrip from "../components/DayStrip.jsx";
+import DayStrip, { plus } from "../components/DayStrip.jsx";
 import Face from "../components/Face.jsx";
 import Load from "../components/Load.jsx";
 import TaskSheet from "../components/TaskSheet.jsx";
@@ -14,12 +14,22 @@ export default function Plan({ onAdd, day, onDay }) {
   const fairer = useFairerMoves();
   const [scope, setScope] = useState("all");
   const [open, setOpen] = useState(null);
+  const [week, setWeek] = useState(false);
+  const [picks, setPicks] = useState(0);
   const [toast, say] = useToast();
+
+  // Choosing a day always shows just that day.
+  const pick = (d) => {
+    setWeek(false);
+    setPicks(picks + 1);
+    onDay(d);
+  };
 
   const mine = tasks.filter((t) => !covered[t.id] && assignments[t.id] === me);
   const shown = scope === "mine" ? mine : tasks;
-  const items = shown.filter((t) => t.on_date === day);
-  const next = shown.find((t) => t.on_date > day);
+  const until = week ? plus(day, 6) : day;
+  const items = shown.filter((t) => t.on_date >= day && t.on_date <= until);
+  const next = shown.find((t) => t.on_date > until);
   const left = mine.filter((t) => t.on_date >= today && !family.isDone(t.id)).length;
 
   return (
@@ -66,13 +76,11 @@ export default function Plan({ onAdd, day, onDay }) {
 
       <section className="days-card" aria-label="Tasks by day">
         <div className="list-toolbar">
-          <h2>{longDate(day)}</h2>
+          <h2>{week ? `7 days from ${day === today ? "today" : friendlyDate(day, today)}` : longDate(day)}</h2>
           <div className="row-actions">
-            {day !== today && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onDay(today)}>
-                Today
-              </button>
-            )}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(today)}>
+              Today
+            </button>
             <div className="segmented" role="group" aria-label="Whose tasks">
               <button type="button" aria-pressed={scope === "all"} onClick={() => setScope("all")}>
                 Everyone
@@ -83,17 +91,23 @@ export default function Plan({ onAdd, day, onDay }) {
             </div>
           </div>
         </div>
-        <DayStrip family={family} tasks={shown} day={day} onDay={onDay} />
+        <DayStrip family={family} tasks={shown} day={day} picks={picks} onDay={pick} />
+        <button type="button" className="chip week-toggle" aria-pressed={week} onClick={() => setWeek(!week)}>
+          <List size={15} /> List 7 days
+        </button>
         <div className="day-tasks" aria-live="polite">
-          {items.map((task) => (
-            <TaskRow key={task.id} task={task} family={family} scope={scope} onOpen={setOpen} say={say} />
+          {items.map((task, i) => (
+            <React.Fragment key={task.id}>
+              {week && task.on_date !== items[i - 1]?.on_date && <h3 className="day-title">{friendlyDate(task.on_date, today)}</h3>}
+              <TaskRow task={task} family={family} scope={scope} onOpen={setOpen} say={say} />
+            </React.Fragment>
           ))}
           {!items.length && (
             <div className="day-free">
-              <strong>Nothing on this day</strong>
+              <strong>{week ? "Nothing in these 7 days" : "Nothing on this day"}</strong>
               <span className="row-actions">
                 {next && (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onDay(next.on_date)}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick(next.on_date)}>
                     Next: {friendlyDate(next.on_date, today)}
                   </button>
                 )}

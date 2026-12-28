@@ -5,14 +5,14 @@ import { ChevronRight } from "./Icons.jsx";
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** The day this many days later. */
-function plus(iso, days) {
+export function plus(iso, days) {
   const d = dateOf(iso);
   d.setDate(d.getDate() + days);
   return isoOf(d);
 }
 
 /** One line of days, a week at a time. A dot is a task, in the colour of whoever does it. */
-export default function DayStrip({ family, tasks, day, onDay }) {
+export default function DayStrip({ family, tasks, day, picks, onDay }) {
   const { today } = family;
   const strip = useRef(null);
   const settled = useRef(false);
@@ -29,7 +29,7 @@ export default function DayStrip({ family, tasks, day, onDay }) {
     const hidden = left < box.scrollLeft - 1 || left + cell.offsetWidth > box.scrollLeft + box.clientWidth + 1;
     if (!settled.current || hidden) box.scrollTo({ left, behavior: settled.current ? "smooth" : "instant" });
     settled.current = true;
-  }, [day]);
+  }, [day, picks]);
 
   const page = (way) => strip.current.scrollBy({ left: way * (strip.current.clientWidth + 6), behavior: "smooth" });
 
