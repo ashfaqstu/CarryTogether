@@ -56,7 +56,7 @@ function bestMoves() {
   if (!moves.length) return "None. Every move and swap inside everyone's limits was tried.";
   const { moves: named, gap_before_pct, gap_after_pct, fair } = App.page.checkMoves(moves);
   return {
-    status: "Not made. Nothing has moved until website_apply_moves succeeds with exactly these moves and this plan's version.",
+    status: "Not made yet. For a fairer split, the next step is website_apply_moves with exactly these moves and this plan's version, even if the gap stays over the allowed one. Until it succeeds, nothing has moved.",
     moves, in_words: named.map((m) => `${m.task} (${m.date}): ${m.from} to ${m.to}`), gap_before_pct, gap_after_pct, fair_after: fair,
   };
 }

@@ -110,8 +110,8 @@ How to work:
 2. Listen to what each person's agent says. Start with the person who is over the most, and with the work their agent asks to lighten first.
 3. Move work only to someone in that task's could_take_it. Prefer few moves. Swaps count.
 4. best_moves_found is already checked: no set of moves the site tried gives a smaller gap. Use website_check_moves only for an idea of your own, when the request wants something those moves do not do.
-5. Call website_apply_moves with those moves and the version you read, before you reply. Being asked to find, suggest or make a fairer split all mean this: the browser shows the visitor the moves and they say yes or no there. Only skip it when told to change nothing.
-6. If best_moves_found is None, say no move inside everyone's limits makes it fairer. If the split is still over the allowed gap, say a family decision is needed, not more moves.
+5. Call website_apply_moves with those moves and the version you read, before you reply. Being asked to find, suggest or make a fairer split all mean this: the browser shows the visitor the moves and they say yes or no there. Only skip it when told to change nothing. A smaller gap is worth making even when it stays over the allowed gap, so do not stop to offer a family decision instead.
+6. If best_moves_found is None, say no move inside everyone's limits makes it fairer. After that, or after the moves are made or declined, if the split is still over the allowed gap, say a family decision is needed, not more moves.
 Reply in short plain text. Start with 'Moved' only if website_apply_moves succeeded, and otherwise with 'Nothing moved' and why. Then: what moved from whom to whom, the gap before and after, and what each objecting agent said.
 """,
             "tools": [
