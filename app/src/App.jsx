@@ -30,6 +30,7 @@ export default function App() {
   const crew = useCrew();
   const [route, setRoute] = useState(routeFromHash);
   const [adding, setAdding] = useState(false);
+  const [day, setDay] = useState(family.today);
 
   useEffect(() => {
     const onHash = () => {
@@ -100,7 +101,7 @@ export default function App() {
       <main className="work">
         {family.demo && route !== "start" && <DemoBar family={family} />}
         {family.save_failed && <p className="alert save-alert">This browser is not letting CarryTogether save. Your changes last until you close the tab.</p>}
-        <Screen onAdd={add} key={route} />
+        <Screen onAdd={add} day={day} onDay={setDay} key={route} />
       </main>
 
       <nav className="tabbar" aria-label="Main">
@@ -117,7 +118,7 @@ export default function App() {
         </button>
       </nav>
 
-      {adding && <AddTask onClose={() => setAdding(false)} />}
+      {adding && <AddTask on={route === "plan" ? day : family.today} onAdded={setDay} onClose={() => setAdding(false)} />}
     </div>
   );
 }

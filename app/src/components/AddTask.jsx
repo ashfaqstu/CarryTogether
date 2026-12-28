@@ -8,11 +8,11 @@ const LENGTHS = [
 ];
 
 /** Three answers are enough: what, what kind, when. The rest has a sensible default. */
-export default function AddTask({ onClose }) {
+export default function AddTask({ on, onAdded, onClose }) {
   const family = useFamily();
   const [title, setTitle] = useState("");
   const [type, setType] = useState("visit");
-  const [date, setDate] = useState(family.today);
+  const [date, setDate] = useState(on);
   const [time, setTime] = useState("");
   const [minutes, setMinutes] = useState(90);
   const [who, setWho] = useState("auto");
@@ -23,6 +23,7 @@ export default function AddTask({ onClose }) {
     e.preventDefault();
     try {
       setResult(page.addTask({ title, type, on_date: date, time, duration_min: minutes, assignee: who }));
+      onAdded(date);
     } catch (err) {
       setError(err.message);
     }
