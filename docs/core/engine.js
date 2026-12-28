@@ -42,6 +42,32 @@ export const typeWords = (type) => TYPE_WORDS[type] || type;
 
 export const round = (value, places) => Number(value.toFixed(places));
 
+/** Today on this device, as YYYY-MM-DD. */
+export function localToday() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+}
+
+/**
+ * The date someone means: a date, "today", "tomorrow", or a weekday for the next one
+ * after today. Models are poor at calendars, so they pass the words on. Null if unclear.
+ */
+export function dateMeant(words, today) {
+  const text = String(words).trim().toLowerCase();
+  const plus = (days) => new Date(Date.parse(today) + days * 86400000).toISOString().slice(0, 10);
+  if (text === "today") return today;
+  if (text === "tomorrow") return plus(1);
+  if (/^[a-z]{3,}$/.test(text)) {
+    for (let days = 1; days <= 7; days += 1) {
+      const long = new Date(plus(days)).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }).toLowerCase();
+      if (long.startsWith(text)) return plus(days);
+    }
+    return null;
+  }
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(text) : NaN;
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === text ? text : null;
+}
+
 export function weekdayOf(iso) {
   return WEEKDAYS[(new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7];
 }

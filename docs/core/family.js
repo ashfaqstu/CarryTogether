@@ -610,7 +610,11 @@ export class Family {
     const report = this.#report(state);
     const voices = this.#voices(state, report);
     const card = this.#decisionWithPreviews(state);
-    const named = (iso) => `${weekdayOf(iso)} ${iso}`;
+    const named = (iso) => {
+      const days = Math.round((Date.parse(iso) - Date.parse(today)) / 86400000);
+      const near = { "-1": "yesterday", 0: "today", 1: "tomorrow" }[days] || (days < 0 ? `${-days} days ago` : `in ${days} days`);
+      return `${weekdayOf(iso)} ${iso}, ${near}`;
+    };
     return {
       version: state.version,
       today: named(today),

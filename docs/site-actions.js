@@ -7,6 +7,7 @@
  */
 
 import { App, Refusal, TASK_TYPES } from "./core/family.js";
+import { dateMeant } from "./core/engine.js";
 import { SPLIT_SCHEMA, splitFairly } from "./core/splitter.js";
 
 const NO_INPUT = { type: "object", properties: {}, additionalProperties: false };
@@ -49,13 +50,24 @@ function personId(value) {
   return found.id;
 }
 
+/** The best moves the engine can find, for the negotiator to start from. */
+function bestMoves() {
+  const moves = App.page.suggestMoves();
+  if (!moves.length) return "None. Every move and swap inside everyone's limits was tried.";
+  const { moves: named, gap_before_pct, gap_after_pct, fair } = App.page.checkMoves(moves);
+  return {
+    status: "Not made. Nothing has moved until website_apply_moves succeeds with exactly these moves and this plan's version.",
+    moves, in_words: named.map((m) => `${m.task} (${m.date}): ${m.from} to ${m.to}`), gap_before_pct, gap_after_pct, fair_after: fair,
+  };
+}
+
 const ACTIONS = [
   {
     name: "get_plan",
-    description: "Read the family's care plan: today's date, each person's limits, share of the load and what their own agent says, the open tasks with who has them and who could take them, how fair the split is, and the decision waiting for the family. Call it before answering about the plan, and again in each turn that needs it: the visitor can also use the page. Private reasons are never in it.",
+    description: "Read the family's care plan: today's date, each person's limits, share of the load and what their own agent says, the open tasks with who has them and who could take them, how fair the split is, the best moves the site can find, and the decision waiting for the family. Call it before answering about the plan, and again in each turn that needs it: the visitor can also use the page. Private reasons are never in it.",
     effect: "read",
     inputSchema: NO_INPUT,
-    execute: () => App.page.agentView(),
+    execute: () => ({ ...App.page.agentView(), best_moves_found: bestMoves() }),
   },
   {
     name: "check_moves",
@@ -73,7 +85,7 @@ const ACTIONS = [
   },
   {
     name: "add_task",
-    description: "Add one care task to the plan. Call it only when the visitor asks. Work out the date from today in website_get_plan. Leave who out to give it to whoever has the most room. Returns who has it and why.",
+    description: "Add one care task to the plan. Call it only when the visitor asks. Leave who out to give it to whoever has the most room. Returns who has it and why.",
     effect: "write",
     inputSchema: {
       type: "object",
@@ -82,14 +94,14 @@ const ACTIONS = [
       properties: {
         title: { type: "string", minLength: 1, maxLength: 120 },
         type: { type: "string", enum: TASK_TYPES, description: "admin is paperwork, night is overnight care." },
-        date: { type: "string", format: "date" },
+        date: { type: "string", minLength: 3, maxLength: 10, description: "YYYY-MM-DD, today, tomorrow, or a weekday such as Tue for the next one. Pass on the visitor's word: do not work out the date." },
         time: { type: "string", maxLength: 5, description: "HH:MM, 24 hour. Leave out if not given." },
         minutes: { type: "integer", minimum: 5, maximum: 1440, description: "How long it takes. Leave out for 90, or 540 overnight." },
         who: { type: "string", maxLength: 80, description: "Person id, or paid for paid help." },
       },
     },
     execute: ({ title, type, date, time, minutes, who }) => asAssistant(() => App.page.addTask({
-      title, type, on_date: date, time, duration_min: minutes ?? (type === "night" ? 540 : 90), assignee: who ? personId(who) : "auto",
+      title, type, on_date: dateMeant(date, App.page.today()) || date, time, duration_min: minutes ?? (type === "night" ? 540 : 90), assignee: who ? personId(who) : "auto",
     })),
   },
   {
@@ -118,7 +130,7 @@ const ACTIONS = [
   },
   {
     name: "apply_moves",
-    description: "Make moves that website_check_moves found allowed and fairer. The browser asks the visitor to confirm. In the same turn, first read website_get_plan and check the moves. Refused if they do not make the split fairer.",
+    description: "Make best_moves_found, or moves that website_check_moves found allowed and fairer. The browser asks the visitor to confirm. In the same turn, first read website_get_plan. Refused if they do not make the split fairer.",
     effect: "irreversible",
     inputSchema: {
       type: "object",

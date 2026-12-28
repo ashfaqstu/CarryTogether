@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Family, Refusal } from "../docs/core/family.js";
+import { dateMeant } from "../docs/core/engine.js";
+import { splitFairly } from "../docs/core/splitter.js";
 import { privateWords } from "./private_words.mjs";
 
 class Shelf {
@@ -149,4 +151,14 @@ test("changing limits deals the work again and keeps to them", () => {
   family.setLimits(["Mon"], []);
   const { tasks, assignments, me } = family.view();
   assert.notEqual(assignments[tasks.find((t) => t.on_date === "2026-12-28").id], me);
+});
+
+test("dates the visitor says in words are worked out in code", () => {
+  const monday = "2026-12-28";
+  const said = { today: monday, Tomorrow: "2026-12-29", Tue: "2026-12-29", tuesday: "2026-12-29", mon: "2027-01-04", "2027-02-01": "2027-02-01", "2027-02-30": null, soon: null, t: null };
+  for (const [words, date] of Object.entries(said)) assert.equal(dateMeant(words, monday), date, words);
+  const tuesday = (title) => ({ title, type: "visit", date: "Tue" });
+  const split = splitFairly({ people: [{ name: "Priya" }, { name: "Sam", days_off: ["Tue"] }, { name: "Lee" }], tasks: ["A", "B", "C"].map(tuesday) });
+  assert.deepEqual(split.people[1].tasks, []);
+  assert.equal(splitFairly({ people: [{ name: "A" }, { name: "B" }], tasks: [{ title: "X", type: "visit", date: "whenever" }] }).ok, false);
 });

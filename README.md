@@ -14,15 +14,15 @@ CarryTogether does that part. Each person says what they can carry and what they
 The site opens on a made-up family, so there is nothing to set up.
 
 1. Amina is carrying 90 percent more than Farah. Her own agent says so, because she asked it to.
-2. Press **Find a fairer split**, or connect an AI provider and ask for one in the chat. Two moves take the gap from 35% to 23%.
+2. Press **Find a fairer split**, or press **Ask the agents** and ask for one in the chat. Two moves take the gap from 35% to 23%.
 3. That is still over the 15% this family allows. **Needs you** shows the real options and what each would change. Paid help for two tasks brings it to 12%.
 4. Switch to Farah at the top, then open **You**. She has a private reason for not doing Fridays. Nobody else can see it, and neither can the agents.
 
-Everything except the chat works without a key.
+No key or account is needed. The site pays for the chat, up to a daily limit.
 
 ## The agents
 
-The network is written in Neuro SAN HOCON ([docs/carrytogether.hocon](docs/carrytogether.hocon)) and runs in the visitor's browser on the open [Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) runtime from Cognizant AI Lab. Model calls go through [Otari](https://otari.ai) by default. The visitor can choose another provider.
+The network is written in Neuro SAN HOCON ([docs/carrytogether.hocon](docs/carrytogether.hocon)) and runs in the visitor's browser on the open [Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) runtime from Cognizant AI Lab. Model calls go to the site's relay, which asks [Otari](https://otari.ai) first. When Otari cannot answer, such as when its credit is used up, `gpt-oss-120b` on Cloudflare Workers AI answers instead, inside a free daily allowance. Visitors can also use their own key.
 
 ```mermaid
 flowchart LR
@@ -38,13 +38,13 @@ flowchart LR
 | Agent | What only it can do |
 | --- | --- |
 | `care_coordinator` | Talks to the visitor. Reads the plan, adds, moves and finishes single tasks. |
-| `fairness_negotiator` | Tries sets of moves, hears each person's agent, applies the best one after the visitor confirms. |
+| `fairness_negotiator` | Starts from the best moves the engine finds, tests its own ideas when asked for something else, and applies them after the visitor confirms. |
 | `decision_keeper` | Records the option the family chose, after the visitor confirms. It never chooses. |
 
 Four rules are kept in code, not in a prompt:
 
 - **Private reasons never reach a model.** The agents read `agentView()`, which is built field by field and has no place for a reason. The tests search everything sent to the model for them.
-- **No model does the sums.** Shares, limits and gaps come from one deterministic engine ([docs/core/engine.js](docs/core/engine.js)).
+- **No model does the sums.** Shares, limits, gaps and dates come from one deterministic engine ([docs/core/engine.js](docs/core/engine.js)).
 - **Limits always hold.** The buttons and the agents call the same methods, so neither can give Farah a Friday.
 - **People confirm.** Moving several tasks, or recording a decision, first shows a question with the real effect.
 
@@ -56,7 +56,7 @@ Four rules are kept in code, not in a prompt:
 
 There is no server and no account. The plan lives in the visitor's browser. To share it, save the plan file and send it to a sibling, who opens it and adds themselves. The file has no private reasons in it. It does not sync by itself.
 
-If you use the chat, your messages and the names, tasks and limits in the plan go to the AI provider you choose. Your key is stored in your browser.
+If you use the chat, your messages and the names, tasks and limits in the plan pass through this site's relay to an AI model on Otari or Cloudflare. The relay does not save them. It counts requests by IP address and clears the counts within about a day. If you add your own key in **AI settings and details**, the chat uses that instead, and the key is stored in your browser.
 
 ## Run it
 
@@ -70,7 +70,7 @@ npm run build        # after changing app/
 npm run network      # after changing docs/carrytogether.hocon or docs/agent-manifest.json
 ```
 
-`relay/` is a small Cloudflare Worker that can pay for visitors' chats, so they need no key. It holds the site's Otari key as a secret, and limits requests per visitor and per day.
+`relay/` is a small Cloudflare Worker that pays for visitors' chats, so they need no key. It holds the site's Otari key as a secret, falls back to Cloudflare's free models, and limits requests per visitor and per day.
 
 `docs/` is the published site. `docs/core/` holds the rules, `app/` the interface, `docs/site-actions.js` what the agents may do.
 

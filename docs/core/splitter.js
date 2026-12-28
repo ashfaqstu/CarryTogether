@@ -5,7 +5,7 @@
  * other agent site may call it through the bridge.
  */
 
-import { deal, fairnessReport, findFairer, TASK_TYPES, WEEKDAYS, weekdayOf } from "./engine.js";
+import { dateMeant, deal, fairnessReport, findFairer, localToday, TASK_TYPES, WEEKDAYS, weekdayOf } from "./engine.js";
 
 /** The input both the page's action and the bridge's action accept. */
 export const SPLIT_SCHEMA = {
@@ -40,7 +40,7 @@ export const SPLIT_SCHEMA = {
         properties: {
           title: { type: "string", minLength: 1, maxLength: 120 },
           type: { type: "string", enum: TASK_TYPES },
-          date: { type: "string", format: "date" },
+          date: { type: "string", minLength: 3, maxLength: 10, description: "YYYY-MM-DD, or a weekday such as Tue for the next one. Pass on a weekday the visitor said: do not work out its date." },
           hours: { type: "number", minimum: 0.25, maximum: 24, description: "Leave out for 1.5." },
         },
       },
@@ -52,6 +52,10 @@ export function splitFairly({ people, tasks }) {
   const names = people.map((p) => p.name.trim());
   if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) {
     return { ok: false, reason: "Two people have the same name. Give each person a different name." };
+  }
+  const dates = tasks.map((t) => dateMeant(t.date, localToday()));
+  if (dates.includes(null)) {
+    return { ok: false, reason: `${tasks[dates.indexOf(null)].title} needs a date as YYYY-MM-DD, or a weekday.` };
   }
   const positions = people.map((p, i) => ({
     id: `p${i}`,
@@ -65,7 +69,7 @@ export function splitFairly({ people, tasks }) {
     max_tasks: null,
     remote_only: false,
   }));
-  const work = tasks.map((t, i) => ({ id: `t${i}`, title: t.title, type: t.type, on_date: t.date, duration_min: (t.hours ?? 1.5) * 60 }));
+  const work = tasks.map((t, i) => ({ id: `t${i}`, title: t.title, type: t.type, on_date: dates[i], duration_min: (t.hours ?? 1.5) * 60 }));
   const dealt = deal(positions, work);
   const { assignments } = findFairer(positions, work, dealt, Object.keys(dealt));
   const report = fairnessReport(positions, work, assignments);
@@ -77,6 +81,7 @@ export function splitFairly({ people, tasks }) {
     allowed_gap_pct: 15,
     people: positions.map((p) => ({
       name: p.name,
+      cannot_do: [...p.away, ...p.refused],
       share_of_load_pct: Math.round(report.burdens.find((b) => b.principal_id === p.id).percent_of_total),
       tasks: work.filter((t) => assignments[t.id] === p.id).map(line),
     })),
