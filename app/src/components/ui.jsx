@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { TYPE_META, useFamily } from "../store.js";
+import { TYPE_META } from "../store.js";
 import { Car, Check, FileText, Heart, HomeIcon, Moon, Pill, Stethoscope, Sun, X } from "./Icons.jsx";
 
 const GLYPHS = { Car, FileText, Heart, HomeIcon, Moon, Pill, Stethoscope };
@@ -128,26 +128,5 @@ export function Toggles({ legend, options, value, onChange, kind = "chip" }) {
         ))}
       </div>
     </fieldset>
-  );
-}
-
-/** One segment per person, sized by their share of the family's load. */
-export function FairnessBar({ burdens, height }) {
-  const family = useFamily();
-  const total = burdens.reduce((sum, b) => sum + b.percent_of_total, 0);
-  const style = height ? { height } : undefined;
-  if (total <= 0) {
-    return (
-      <div className="fair-bar" style={style}>
-        <span className="fair-bar-empty">No tasks shared yet</span>
-      </div>
-    );
-  }
-  return (
-    <div className="fair-bar" style={style} role="img" aria-label={burdens.map((b) => `${b.name} ${Math.round(b.percent_of_total)} percent`).join(", ")}>
-      {burdens.map((b) => (
-        <span key={b.principal_id} className="fair-bar-part" style={{ flexBasis: `${b.percent_of_total}%`, background: family.person(b.principal_id)?.color }} />
-      ))}
-    </div>
   );
 }

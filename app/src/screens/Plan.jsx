@@ -1,19 +1,20 @@
 import React, { useState } from "react";
-import { WEEKDAYS, attempt, dateOf, durationLabel, friendlyDate, go, page, useFamily } from "../store.js";
+import { WEEKDAYS, attempt, dateOf, durationLabel, friendlyDate, go, page, useFairerMoves, useFamily } from "../store.js";
 import { Bell, Calendar, Check, ChevronRight, List, Plus, Scale } from "../components/Icons.jsx";
+import { FAIR_JOB, giveJob } from "../crew.js";
 import Face from "../components/Face.jsx";
-import FairerSplit from "../components/FairerSplit.jsx";
+import Load from "../components/Load.jsx";
 import TaskSheet from "../components/TaskSheet.jsx";
-import { FairnessBar, TaskGlyph, useToast } from "../components/ui.jsx";
+import { TaskGlyph, useToast } from "../components/ui.jsx";
 
 export default function Plan({ onAdd }) {
   const family = useFamily();
   const { today, tasks, covered, assignments, fairness, decision, me } = family;
+  const fairer = useFairerMoves();
   const [scope, setScope] = useState("all");
   const [layout, setLayout] = useState("list");
   const [open, setOpen] = useState(null);
   const [earlierShown, setEarlierShown] = useState(false);
-  const [fairer, setFairer] = useState(false);
   const [toast, say] = useToast();
 
   const mine = tasks.filter((t) => !covered[t.id] && assignments[t.id] === me);
@@ -29,19 +30,36 @@ export default function Plan({ onAdd }) {
       <header className="page-head">
         <div>
           <h1>Caring for {family.recipient.name}</h1>
-          <p>{left ? `You have ${left} task${left === 1 ? "" : "s"} coming up.` : "Nothing coming up for you."}</p>
+          <p>{left ? `${left} task${left === 1 ? "" : "s"} for you` : "Nothing for you right now"}</p>
         </div>
       </header>
 
-      <Fairness family={family} onFairer={() => setFairer(true)} />
+      <Load />
+      {fairness.paid_count > 0 && (
+        <p className="muted small load-paid">
+          Paid help covers {fairness.paid_count} more task{fairness.paid_count === 1 ? "" : "s"}.
+        </p>
+      )}
+      {fairer && (
+        <button
+          type="button"
+          className="job is-main"
+          onClick={() => {
+            go("agents");
+            giveJob(FAIR_JOB);
+          }}
+        >
+          <Scale size={20} /> Make it fair
+        </button>
+      )}
 
-      {decision && (
+      {decision && !fairer && (
         <button type="button" className="glance-item is-alert" onClick={() => go("decide")}>
           <span className="glyph">
             <Bell size={16} />
           </span>
           <span className="glance-text">
-            <small>Your family has a decision to make</small>
+            <small>Your family decides</small>
             <strong>{decision.headline}</strong>
           </span>
           <ChevronRight size={18} />
@@ -83,7 +101,7 @@ export default function Plan({ onAdd }) {
           {!ahead.length && (
             <div className="empty">
               <h2>{tasks.length ? "Nothing coming up" : "What needs doing?"}</h2>
-              <p>{tasks.length ? "Add the next thing, and it goes to whoever has room for it." : "Add the first task. It goes to whoever has room for it, inside everyone's limits."}</p>
+              <p>It goes to whoever has room.</p>
               <button type="button" className="btn btn-primary" onClick={onAdd}>
                 <Plus size={16} /> Add a task
               </button>
@@ -93,7 +111,6 @@ export default function Plan({ onAdd }) {
       )}
 
       {open && <TaskSheet taskId={open} onClose={() => setOpen(null)} />}
-      {fairer && <FairerSplit onClose={() => setFairer(false)} say={say} />}
     </div>
   );
 }
@@ -102,65 +119,6 @@ function byDay(list) {
   const days = new Map();
   for (const task of list) days.set(task.on_date, [...(days.get(task.on_date) || []), task]);
   return [...days];
-}
-
-function Fairness({ family, onFairer }) {
-  const { fairness, voices } = family;
-  const shared = fairness.burdens.some((b) => b.task_count > 0);
-  const objecting = voices.filter((v) => v.objects);
-  return (
-    <section className="fair" aria-labelledby="fair-title">
-      <div className="fair-status">
-        <h2 id="fair-title">{shared ? fairness.headline : "Nothing is shared out yet"}</h2>
-        {shared && (
-          <span className={`fair-spread ${fairness.proportional ? "is-even" : "is-uneven"}`}>
-            {fairness.proportional ? `Fair, within ${fairness.tolerance_pct}%` : `${fairness.spread_pct}% apart, ${fairness.tolerance_pct}% is allowed`}
-          </span>
-        )}
-      </div>
-      <FairnessBar burdens={fairness.burdens} />
-      <ul className="fair-legend">
-        {fairness.burdens.map((b) => {
-          const person = family.person(b.principal_id);
-          return (
-            <li key={b.principal_id}>
-              <i className="fair-dot" style={{ background: person.color }} />
-              <Face person={person} size={32} />
-              <div>
-                <strong>
-                  {person.shortName}
-                  {person.isMe ? " (you)" : ""}
-                </strong>
-                <span>
-                  {Math.round(b.percent_of_total)}%, {b.task_count} task{b.task_count === 1 ? "" : "s"}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {shared && <p className="fair-how">Counts effort, nights and travel, not just the number of tasks.</p>}
-      {objecting.length > 0 && (
-        <ul className="voices">
-          {objecting.map((v) => (
-            <li key={v.id} className="is-objecting">
-              <strong>{v.name}'s agent</strong> {v.says}
-            </li>
-          ))}
-        </ul>
-      )}
-      {shared && !fairness.proportional && (
-        <button type="button" className="btn btn-primary fair-action" onClick={onFairer}>
-          <Scale size={16} /> Find a fairer split
-        </button>
-      )}
-      {fairness.paid_count > 0 && (
-        <p className="muted small fair-paid">
-          Paid help covers {fairness.paid_count} more task{fairness.paid_count === 1 ? "" : "s"}. That is not counted as anyone's load.
-        </p>
-      )}
-    </section>
-  );
 }
 
 function DayGroup({ day, items, family, scope, onOpen, say }) {

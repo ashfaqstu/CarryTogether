@@ -1,5 +1,5 @@
 import React from "react";
-import { attempt, go, openChat, page, useFamily } from "../store.js";
+import { attempt, go, page, useFamily } from "../store.js";
 import { CloseButton, Dialog } from "./ui.jsx";
 
 /** The best swaps the fairness engine can find by itself, before anyone agrees to them. */
@@ -76,15 +76,8 @@ export default function FairerSplit({ onClose, say }) {
                 See the options
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  onClose();
-                  openChat();
-                }}
-              >
-                Ask the agents
+              <button type="button" className="btn btn-secondary" onClick={onClose}>
+                Close
               </button>
             )}
           </div>

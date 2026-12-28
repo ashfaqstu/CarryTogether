@@ -10,7 +10,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const TOO_MANY = "The free AI allowance on this site is used up for today. The page still works without it. To keep chatting, add your own key in AI settings and details.";
+const TOO_MANY = "The free AI allowance on this site is used up for today. The page still works without it. To keep the agents working, add your own key in AI settings.";
 
 export default {
   async fetch(request, env) {
@@ -20,7 +20,7 @@ export default {
     if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/chat/completions") return say(404, "Not found.", env);
 
     const text = await request.text();
-    if (text.length > Number(env.MAX_REQUEST_CHARS)) return say(413, "This chat is too long now. Press New chat to start again.", env);
+    if (text.length > Number(env.MAX_REQUEST_CHARS)) return say(413, "This chat is too long now. Press Start over to start again.", env);
     let body;
     try {
       body = JSON.parse(text);

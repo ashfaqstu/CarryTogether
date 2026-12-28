@@ -1,4 +1,4 @@
-// Mounts the agents in the page's assistant section, and asks the visitor before
+// Starts the agents, tells the page what they are doing, and asks the visitor before
 // anything that cannot simply be undone. Based on the agentify-website template from
 // cognizant-ai-labs/agentic-web (Apache 2.0).
 import { App } from "./core/family.js";
@@ -12,9 +12,9 @@ import { App } from "./core/family.js";
  */
 export class AssistantMount {
   /**
-   * The first chat message once the visitor has a key: what the assistant can do here.
+   * What the command bar suggests.
    */
-  static GREETING = "Hello. I can tell you who is carrying what, look for a fairer split, add or move tasks, and record what your family decides. Everyone's reasons stay private, even from me.";
+  static PLACEHOLDER = "Or give them another job, in your own words";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -52,53 +52,51 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      // The page draws the agents at work from the runtime's own events.
+      booted.trace.addEventListener("event", (event) => AssistantMount.tell("agent-event", event.detail));
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey
-        ? "Chatting needs an AI provider. The rest of the page works without one."
-        : "Connected to this page.";
+      status.textContent = needsKey ? "The agents need an AI model to work." : "The agents are ready.";
       // Once it works there is nothing to tell a sighted visitor.
       status.classList.toggle("sr-only", !needsKey);
-      AssistantMount.wireHelpers(needsKey);
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+      document.querySelector("#ns-input").placeholder = AssistantMount.PLACEHOLDER;
+      AssistantMount.keepPlaceholder();
+      document.querySelector("#ns-newchat").textContent = "Start over";
+      AssistantMount.tell("agents", needsKey ? "needs-key" : "ready");
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
-      console.error("Assistant startup failed", error);
+      status.textContent = "The agents could not load. You can still use the page directly.";
+      AssistantMount.tell("agents", "failed");
+      console.error("The agents could not start", error);
       return null;
     }
   }
 
   /**
-   * Make the example questions ask themselves, and offer a way straight to the settings
-   * while there is no key.
+   * Pass something on to the page's own code, which listens on the window.
    *
-   * :param needsKey: Whether the chat still needs the visitor's key.
+   * :param name: "agents" when they become ready, or "agent-event" for each runtime event.
+   * :param detail: The new status, or the runtime's event.
    */
-  static wireHelpers(needsKey) {
-    const connect = document.querySelector("#assistant-connect");
-    connect.hidden = !needsKey;
-    connect.addEventListener("click", () => {
-      const settings = document.querySelector("#assistant-settings");
-      settings.open = true;
-      settings.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    for (const example of document.querySelectorAll("#assistant-examples button")) {
-      example.addEventListener("click", () => {
-        const input = document.querySelector("#ns-input");
-        input.value = example.textContent;
-        input.focus();
-        if (!needsKey) {
-          document.querySelector("#ns-send")?.click();
-        }
-      });
-    }
+  static tell(name, detail) {
+    window.dispatchEvent(new CustomEvent(`carrytogether:${name}`, { detail: detail }));
+  }
+
+  /**
+   * Keep the command bar's words, which the runtime puts back to its own after each job.
+   */
+  static keepPlaceholder() {
+    const input = document.querySelector("#ns-input");
+    const theirs = "Type a request…";
+    new MutationObserver(() => {
+      if (input.placeholder === theirs) {
+        input.placeholder = AssistantMount.PLACEHOLDER;
+      }
+    }).observe(input, { attributes: true, attributeFilter: ["placeholder"] });
   }
 
   /**
@@ -112,17 +110,6 @@ export class AssistantMount {
     return !engine.mockLLM
       && !engine.publisherFundedLLM
       && (!engine.byokKey || engine.byokKey === "demo");
-  }
-
-  /**
-   * Replace the runtime's general first chat message with GREETING. "New chat" keeps the
-   * first message, so the greeting stays for the whole visit.
-   */
-  static greet() {
-    const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (first) {
-      first.textContent = AssistantMount.GREETING;
-    }
   }
 
   /**
@@ -254,7 +241,7 @@ export class AssistantMount {
       const check = App.page.checkMoves(args.moves);
       const details = {};
       for (const move of check.moves) {
-        details[`${move.task} (${move.date})`] = `${move.from} to ${move.to}`;
+        details[`${move.task} (${AssistantMount.day(move.date)})`] = `${move.from} to ${move.to}`;
       }
       details["Gap between people"] = `${check.gap_before_pct}% to ${check.gap_after_pct}%`;
       for (const voice of check.each_agent_says) {
@@ -277,6 +264,17 @@ export class AssistantMount {
       };
     }
     return {};
+  }
+
+  /**
+   * Write a date the way people do, such as "Wed 6 Jan".
+   *
+   * :param date: The site's form, such as "Wed 2027-01-06".
+   * :return: The readable date.
+   */
+  static day(date) {
+    const [weekday, iso] = date.split(" ");
+    return `${weekday} ${new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
   }
 
   /**

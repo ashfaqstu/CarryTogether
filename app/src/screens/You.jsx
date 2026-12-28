@@ -24,7 +24,7 @@ export default function You() {
           <Face person={self} size={56} />
           <div>
             <h1>{self.name}</h1>
-            <p>What you can carry, what you cannot, and how your agent speaks for you.</p>
+            <p>What you can and can't do.</p>
           </div>
         </div>
       </header>

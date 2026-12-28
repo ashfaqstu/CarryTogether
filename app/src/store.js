@@ -5,7 +5,7 @@
  * This file only keeps the latest view of it and tells React when it changes.
  */
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { App, RELATIONS, TASK_TYPES, WEEKDAYS } from "#family";
 
 export { RELATIONS, TASK_TYPES, WEEKDAYS };
@@ -72,6 +72,12 @@ export function useFamily() {
   );
 }
 
+/** Whether some move would still make the split fairer. When none does, it is the family's call. */
+export function useFairerMoves() {
+  const family = useFamily();
+  return useMemo(() => page.suggestMoves().length > 0, [family]);
+}
+
 /** Run a change and return what went wrong in words, or "" when it worked. */
 export function attempt(change) {
   try {
@@ -85,28 +91,6 @@ export function attempt(change) {
 export const go = (route) => {
   window.location.hash = `#/${route}`;
 };
-
-// The chat lives outside React, so it is opened and closed by hand.
-const chat = () => document.querySelector("#assistant");
-let openedFrom = null;
-
-/** Open the chat over the page and put the cursor in it. */
-export function openChat() {
-  if (!chat().hidden) return closeChat();
-  openedFrom = document.activeElement;
-  chat().hidden = false;
-  document.querySelector("#ns-input")?.focus({ preventScroll: true });
-}
-
-function closeChat() {
-  chat().hidden = true;
-  openedFrom?.focus?.();
-}
-
-document.querySelector("#assistant-close").addEventListener("click", closeChat);
-chat().addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeChat();
-});
 
 // -- dates --------------------------------------------------------------------
 

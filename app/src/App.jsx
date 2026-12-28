@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { go, openChat, page, useFamily } from "./store.js";
+import { go, page, useFamily } from "./store.js";
+import { useCrew } from "./crew.js";
 import { Bell, Calendar, Info, Plus, Sparkles, User } from "./components/Icons.jsx";
 import Face from "./components/Face.jsx";
 import { Brand, ThemeToggle } from "./components/ui.jsx";
@@ -7,29 +8,32 @@ import AddTask from "./components/AddTask.jsx";
 import Plan from "./screens/Plan.jsx";
 import Decide from "./screens/Decide.jsx";
 import You from "./screens/You.jsx";
-import About from "./screens/About.jsx";
+import Agents from "./screens/Agents.jsx";
+import Welcome from "./screens/Welcome.jsx";
 import Start from "./screens/Start.jsx";
 
 const NAV = [
   { id: "plan", label: "Plan", icon: Calendar },
-  { id: "decide", label: "Needs you", icon: Bell },
-  { id: "you", label: "You", icon: User },
+  { id: "agents", label: "Agents", icon: Sparkles },
+  { id: "decide", label: "Decide", icon: Bell },
+  { id: "you", label: "My limits", icon: User },
 ];
-const SCREENS = { plan: Plan, decide: Decide, you: You, about: About, start: Start };
+const SCREENS = { plan: Plan, decide: Decide, agents: Agents, you: You, start: Start, welcome: Welcome };
 
 const routeFromHash = () => {
   const route = window.location.hash.replace(/^#\/?/, "");
-  return Object.hasOwn(SCREENS, route) ? route : "plan";
+  return Object.hasOwn(SCREENS, route) ? route : page.hasOwn() ? "plan" : "welcome";
 };
 
 export default function App() {
   const family = useFamily();
+  const crew = useCrew();
   const [route, setRoute] = useState(routeFromHash);
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     const onHash = () => {
-      // Links inside the chat or "#assistant" are not screens; leave the page where it is.
+      // Links inside an agent's answer are not screens; leave the page where it is.
       if (window.location.hash && !window.location.hash.startsWith("#/")) return;
       setRoute(routeFromHash());
       window.scrollTo(0, 0);
@@ -37,6 +41,8 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  if (route === "welcome") return <Welcome />;
 
   const { recipient, self, decision } = family;
   const Screen = SCREENS[route];
@@ -64,6 +70,7 @@ export default function App() {
             <a key={id} href={`#/${id}`} className="rail-link" aria-current={current(id)}>
               <Icon size={17} />
               {label}
+              {id === "agents" && crew.running && <i className="crew-spin rail-busy" role="img" aria-label="working" />}
               {id === "decide" && decision && (
                 <span className="rail-count" aria-label="1 waiting">
                   1
@@ -72,16 +79,12 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <button type="button" className="rail-link rail-ask" onClick={openChat} aria-controls="assistant">
-          <Sparkles size={17} />
-          Ask the agents
-        </button>
         <button type="button" className="btn btn-primary btn-block rail-add" onClick={add}>
           <Plus size={16} />
           Add a task
         </button>
         <div className="rail-spacer" />
-        <a href="#/about" className="rail-link" aria-current={current("about")}>
+        <a href="#/welcome" className="rail-link">
           <Info size={17} />
           How it works
         </a>
@@ -112,10 +115,6 @@ export default function App() {
           <Plus size={19} />
           Add
         </button>
-        <button type="button" onClick={openChat} aria-controls="assistant">
-          <Sparkles size={19} />
-          Ask
-        </button>
       </nav>
 
       {adding && <AddTask onClose={() => setAdding(false)} />}
@@ -137,15 +136,20 @@ function DemoBar({ family }) {
           ))}
         </span>
       </span>
-      {page.hasOwn() ? (
+      <span className="row-actions">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => page.resetDemo()}>
+          Reset
+        </button>
+        {page.hasOwn() ? (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => page.openOwn()}>
           Back to your family
         </button>
       ) : (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => go("start")}>
-          Start with your family
+          Use it with my family
         </button>
       )}
+      </span>
     </div>
   );
 }

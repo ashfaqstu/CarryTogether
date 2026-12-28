@@ -1,19 +1,25 @@
 import React, { useState } from "react";
 import { attempt, go, page, useFamily } from "../store.js";
-import { ErrorLine, FairnessBar, useToast } from "../components/ui.jsx";
+import { CheckCircle, Heart, Users, X } from "../components/Icons.jsx";
+import { MiniLoad } from "../components/Load.jsx";
+import { ErrorLine } from "../components/ui.jsx";
+
+const CARDS = {
+  paid_help: { title: "Get paid help", icon: Heart },
+  remove_tasks: { title: "Drop it", icon: X },
+  accept_split: { title: "Keep it", icon: CheckCircle },
+  none: { title: "Talk first", icon: Users },
+};
 
 /** The only place anything is asked of anyone, and what was agreed before. */
 export default function Decide() {
   const family = useFamily();
   const { decision, precedents, ledger } = family;
-  const [toast, say] = useToast();
   return (
-    <div className="page page-narrow">
-      {toast}
+    <div className="page">
       <header className="page-head">
         <div>
-          <h1>{decision ? "Needs you" : "Nothing needs you"}</h1>
-          <p>{decision ? "One decision for your family." : "If the plan needs a choice only your family can make, it shows up here."}</p>
+          <h1>{decision ? "Your family decides" : "Nothing to decide"}</h1>
         </div>
         {!decision && (
           <button type="button" className="btn btn-primary" onClick={() => go("plan")}>
@@ -22,11 +28,11 @@ export default function Decide() {
         )}
       </header>
 
-      {decision && <Decision key={decision.id + decision.headline} decision={decision} family={family} say={say} />}
+      {decision && <Decision key={decision.id + decision.headline} decision={decision} family={family} />}
 
       <section className="section" aria-labelledby="agreed-title">
         <div className="section-head">
-          <h2 id="agreed-title">What you have agreed</h2>
+          <h2 id="agreed-title">Agreed so far</h2>
         </div>
         {precedents.length ? (
           <ul className="plain-list">
@@ -38,7 +44,7 @@ export default function Decide() {
             ))}
           </ul>
         ) : (
-          <p className="muted">Nothing yet. Your family's decisions are kept here, with who made them and when.</p>
+          <p className="muted">Nothing yet.</p>
         )}
       </section>
 
@@ -50,7 +56,7 @@ export default function Decide() {
               <li key={entry.id}>
                 <p className="agreed-rule">{entry.summary}</p>
                 <p className="agreed-from">
-                  {entry.who === "assistant" ? "Through the assistant. " : ""}
+                  {entry.who === "assistant" ? "By the agents. " : ""}
                   {entry.detail}
                 </p>
               </li>
@@ -62,17 +68,16 @@ export default function Decide() {
   );
 }
 
-function Decision({ decision, family, say }) {
+function Decision({ decision, family }) {
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState("");
   const now = family.fairness;
-  const after = picked === null ? null : decision.previews[picked];
 
   const choose = () => {
-    const { label } = decision.options[picked];
     const problem = attempt(() => page.decide(decision.id, picked + 1));
     setError(problem);
-    if (!problem) say(`Decided: ${label}`);
+    // The plan is where the change can be seen.
+    if (!problem) go("plan");
   };
 
   return (
@@ -82,49 +87,45 @@ function Decision({ decision, family, say }) {
       </h2>
       <p className="decision-lede">{decision.why}</p>
 
-      <fieldset className="options">
+      <fieldset className="picks" style={{ "--picks": decision.options.length }}>
         <legend className="sr-only">Choose what to do</legend>
         {decision.options.map((option, index) => {
-          const spread = decision.previews[index].spread_pct;
+          const { title, icon: Icon } = CARDS[option.effect.kind];
+          const after = decision.previews[index];
+          const changes = after.spread_pct !== now.spread_pct;
           return (
-            <label key={option.label} className="option">
+            <label key={option.label} className="pick">
               <input type="radio" name="decision" checked={picked === index} onChange={() => setPicked(index)} />
-              <span>
-                <strong>{option.label}</strong>
-                <small>{option.consequence}</small>
+              <span className="crew-icon">
+                <Icon size={24} />
               </span>
-              {spread < now.spread_pct && (
-                <span className="option-effect is-better">
-                  {now.spread_pct}% to {spread}% apart
-                </span>
-              )}
+              <strong>{title}</strong>
+              <span className="pick-change">
+                <MiniLoad burdens={now.burdens} />
+                {changes && (
+                  <>
+                    <span aria-hidden="true">→</span>
+                    <MiniLoad burdens={after.burdens} />
+                  </>
+                )}
+              </span>
+              <span className={`pick-gap ${after.spread_pct < now.spread_pct ? "is-better" : ""}`}>
+                {changes ? `${now.spread_pct}% to ${after.spread_pct}% gap` : `${now.spread_pct}% gap, no change`}
+              </span>
+              <small>
+                {option.effect.task_ids.length ? `${option.label}.` : option.consequence}
+              </small>
             </label>
           );
         })}
       </fieldset>
 
-      <div className="compare" aria-live="polite">
-        <CompareRow title="Now" fairness={now} />
-        {after && <CompareRow title="After this" fairness={after} />}
-      </div>
-
       <ErrorLine error={error} />
       <div className="decision-actions">
         <button type="button" className="btn btn-primary" disabled={picked === null} onClick={choose}>
-          Choose this
+          {picked === null ? "Pick one" : CARDS[decision.options[picked].effect.kind].title}
         </button>
-        {picked === null && <span className="muted small">Pick an option to see what it would change.</span>}
       </div>
     </article>
-  );
-}
-
-function CompareRow({ title, fairness }) {
-  return (
-    <div className="compare-row">
-      <span>{title}</span>
-      <FairnessBar burdens={fairness.burdens} height={14} />
-      <span className={`compare-spread ${fairness.proportional ? "is-even" : ""}`}>{fairness.spread_pct}% apart</span>
-    </div>
   );
 }
